@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+
+  <Package Name="HKC 电脑安全中心"
+           Manufacturer="HKC"
+           Version="1.0.0"
+           UpgradeCode="8F3C1A62-5B7E-4C2D-9A11-6E7D4B2C9F30"
+           Scope="perUser"
+           Language="2052"
+           Codepage="936"
+           Compressed="yes">
+
+    <SummaryInformation Manufacturer="HKC"
+                        Description="HKC 电脑安全中心 安装程序"
+                        Comments="用户态防护：进程、驱动、网站访问" />
+
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="已经装了更高版本的 HKC，请先在「应用和功能」里卸载它。" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- 装完自动留一份安装日志，出问题时好查 -->
+    <Property Id="MsiLogging" Value="voicewarmupx" />
+
+    <!-- 不生成回滚备份文件：可避免在部分磁盘上因 Config.Msi 权限导致修复/覆盖安装时反复弹出 1926 警告 -->
+    <Property Id="DISABLEROLLBACK" Value="1" />
+
+    <Icon Id="HKC.ico" SourceFile="..\build\HKC.exe" />
+    <Property Id="ARPPRODUCTICON" Value="HKC.ico" />
+
+    <!-- 默认装到 E 盘的 HKC-Install 目录（这台机器 C 盘很满），安装位置页可以改成任意目录 -->
+    <Property Id="INSTALLDIR" Value="E:\HKC-Install" />
+    <Property Id="_BrowseProperty" Value="INSTALLDIR" />
+
+    <StandardDirectory Id="TARGETDIR">
+      <Directory Id="INSTALLDIR" Name="HKC" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ProgramMenuDir" Name="HKC" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+
+    <ComponentGroup Id="AppFiles">
+      <Component Id="cmpExe" Directory="INSTALLDIR" Guid="9C1D2A34-6B7E-4F01-9A2B-3C4D5E6F7A81">
+        <File Id="filHKC" Source="..\build\HKC.exe" KeyPath="yes">
+          <Shortcut Id="scMenu" Directory="ProgramMenuDir" Name="HKC 电脑安全中心"
+                    WorkingDirectory="INSTALLDIR" Advertise="yes" />
+          <Shortcut Id="scDesktop" Directory="DesktopFolder" Name="HKC 电脑安全中心"
+                    WorkingDirectory="INSTALLDIR" Advertise="yes" />
+        </File>
+      </Component>
+
+      <Component Id="cmpUI" Directory="INSTALLDIR" Guid="9C1D2A34-6B7E-4F01-9A2B-3C4D5E6F7A82">
+        <File Id="filUI" Source="..\build\PagUI.dll" KeyPath="yes" />
+      </Component>
+
+      <Component Id="cmpEngine" Directory="INSTALLDIR" Guid="9C1D2A34-6B7E-4F01-9A2B-3C4D5E6F7A83">
+        <File Id="filEngine" Source="..\build\HKC Protection Engine Core.dll" KeyPath="yes" />
+      </Component>
+
+      <Component Id="cmpScan" Directory="INSTALLDIR" Guid="9C1D2A34-6B7E-4F01-9A2B-3C4D5E6F7A84">
+        <File Id="filScan" Source="..\build\Malware Scan.dll" KeyPath="yes" />
+      </Component>
+
+      <Component Id="cmpMenuDir" Directory="ProgramMenuDir" Guid="9C1D2A34-6B7E-4F01-9A2B-3C4D5E6F7A85">
+        <CreateFolder />
+        <RemoveFolder Id="rmMenuDir" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\HKC" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="HKC 电脑安全中心" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+    </Feature>
+
+    <WixVariable Id="WixUILicenseRtf" Value="license.rtf" />
+
+    <UI>
+      <TextStyle Id="HKCTitle" FaceName="Microsoft YaHei" Size="13" Bold="yes" />
+      <TextStyle Id="HKCBig" FaceName="Microsoft YaHei" Size="11" Bold="yes" />
+      <TextStyle Id="HKCNormal" FaceName="Microsoft YaHei" Size="9" />
+
+      <!-- 第一步：许可协议 -->
+      <Dialog Id="DlgLicense" Width="370" Height="270" Title="HKC 电脑安全中心 安装程序" NoMinimize="yes">
+        <Control Id="Title" Type="Text" X="15" Y="10" Width="340" Height="18"
+                 Text="{\HKCTitle}安装 HKC 电脑安全中心" Transparent="yes" />
+        <Control Id="Step" Type="Text" X="15" Y="30" Width="340" Height="14"
+                 Text="{\HKCBig}第一步 · 请阅读下面的许可协议" Transparent="yes" />
+        <Control Id="Line1" Type="Line" X="15" Y="48" Width="340" Height="0" />
+        <Control Id="LicenseText" Type="ScrollableText" X="15" Y="54" Width="340" Height="146"
+                 Sunken="yes">
+          <Text SourceFile="license.rtf" />
+        </Control>
+        <Control Id="Accept" Type="CheckBox" X="15" Y="206" Width="330" Height="16"
+                 Property="LicenseAccepted" CheckBoxValue="1" Text="我接受许可协议中的条款" />
+        <Control Id="NotAccept" Type="Text" X="30" Y="224" Width="320" Height="12" Transparent="yes"
+                 Text="不勾选这一项，安装无法继续。" />
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes"
+                 Text="下一步(&amp;N)">
+          <Publish Event="NewDialog" Value="DlgDir" Condition="LicenseAccepted = &quot;1&quot;" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17"
+                 Cancel="yes" Text="取消" />
+      </Dialog>
+
+      <!-- 第二步：安装位置 -->
+      <Dialog Id="DlgDir" Width="370" Height="270" Title="HKC 电脑安全中心 安装程序" NoMinimize="yes">
+        <Control Id="Title" Type="Text" X="15" Y="10" Width="340" Height="18"
+                 Text="{\HKCTitle}安装 HKC 电脑安全中心" Transparent="yes" />
+        <Control Id="Step" Type="Text" X="15" Y="30" Width="340" Height="14"
+                 Text="{\HKCBig}第二步 · 选择安装位置" Transparent="yes" />
+        <Control Id="Line1" Type="Line" X="15" Y="48" Width="340" Height="0" />
+        <Control Id="Desc" Type="Text" X="15" Y="58" Width="340" Height="30" Transparent="yes"
+                 Text="HKC 会装到下面这个文件夹，需要大约 3 MB 空间。你可以直接改路径，也可以点「浏览」挑一个文件夹。" />
+        <Control Id="FolderLabel" Type="Text" X="15" Y="96" Width="200" Height="12"
+                 Text="安装到：" Transparent="yes" />
+        <Control Id="Folder" Type="PathEdit" X="15" Y="110" Width="240" Height="18"
+                 Property="INSTALLDIR" Text="[INSTALLDIR]" />
+        <Control Id="Browse" Type="PushButton" X="262" Y="110" Width="60" Height="18" Text="浏览(&amp;R)...">
+          <Publish Event="[_BrowseProperty]" Value="INSTALLDIR" Condition="1" />
+          <Publish Event="SpawnDialog" Value="DlgBrowse" Condition="1" />
+        </Control>
+        <Control Id="Hint" Type="Text" X="15" Y="140" Width="340" Height="70" Transparent="yes"
+                 Text="建议装在非系统盘（例如 D:\HKC、E:\HKC）。装好后程序的数据目录就在安装目录下的 data 文件夹里。" />
+        <Control Id="Install" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes"
+                 Text="安装(&amp;I)">
+          <Publish Event="EndDialog" Value="Return" Condition="1" />
+        </Control>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="上一步(&amp;B)">
+          <Publish Event="NewDialog" Value="DlgLicense" Condition="1" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17"
+                 Cancel="yes" Text="取消" />
+      </Dialog>
+
+      <!-- 浏览文件夹 -->
+      <Dialog Id="DlgBrowse" Width="370" Height="270" Title="选择安装文件夹" NoMinimize="yes">
+        <Control Id="Title" Type="Text" X="15" Y="10" Width="340" Height="18"
+                 Text="{\HKCBig}选择安装文件夹" Transparent="yes" />
+        <Control Id="Line1" Type="Line" X="15" Y="32" Width="340" Height="0" />
+        <Control Id="ComboLabel" Type="Text" X="15" Y="42" Width="60" Height="12"
+                 Text="查找范围(&amp;L)：" Transparent="yes" />
+        <Control Id="DirectoryCombo" Type="DirectoryCombo" X="80" Y="40" Width="270" Height="80"
+                 Property="_BrowseProperty" Indirect="yes" />
+        <Control Id="DirectoryList" Type="DirectoryList" X="15" Y="60" Width="335" Height="120"
+                 Property="_BrowseProperty" Indirect="yes" Sunken="yes" />
+        <Control Id="PathLabel" Type="Text" X="15" Y="190" Width="335" Height="12"
+                 Text="文件夹名称(&amp;F)：" Transparent="yes" />
+        <Control Id="PathEdit" Type="PathEdit" X="15" Y="204" Width="335" Height="18"
+                 Property="_BrowseProperty" Indirect="yes" />
+        <Control Id="OK" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="确定">
+          <Publish Event="SetTargetPath" Value="INSTALLDIR" Condition="1" />
+          <Publish Event="EndDialog" Value="Return" Condition="1" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17"
+                 Cancel="yes" Text="取消" />
+      </Dialog>
+
+      <!-- 安装中：详细信息区常驻在下面，实时滚安装动作 -->
+      <Dialog Id="DlgProgress" Width="370" Height="370" Title="正在安装 HKC 电脑安全中心" NoMinimize="yes" Modeless="yes">
+        <Control Id="Title" Type="Text" X="15" Y="10" Width="340" Height="18"
+                 Text="{\HKCTitle}正在安装 HKC 电脑安全中心" Transparent="yes" />
+        <Control Id="Step" Type="Text" X="15" Y="32" Width="340" Height="14" Transparent="yes"
+                 Text="{\HKCBig}请稍候，正在把文件装到 [INSTALLDIR]" />
+        <Control Id="Line1" Type="Line" X="15" Y="50" Width="340" Height="0" />
+        <Control Id="StatusLabel" Type="Text" X="15" Y="58" Width="40" Height="12"
+                 Text="状态：" Transparent="yes" />
+        <Control Id="ActionText" Type="Text" X="55" Y="58" Width="300" Height="12" Transparent="yes" />
+        <Control Id="ProgressBar" Type="ProgressBar" X="15" Y="74" Width="340" Height="10"
+                 Text="安装过程已完成" />
+        <Control Id="DetailsLabel" Type="Text" X="15" Y="94" Width="340" Height="12" Transparent="yes"
+                 Text="详细信息（下面实时显示安装程序正在做的事）：" />
+        <Control Id="ActionData" Type="ScrollableText" X="15" Y="110" Width="340" Height="215"
+                 Sunken="yes" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="342" Width="56" Height="17"
+                 Cancel="yes" Text="取消">
+          <Publish Event="SpawnDialog" Value="DlgCancel" Condition="1" />
+        </Control>
+      </Dialog>
+
+      <!-- 取消确认 -->
+      <Dialog Id="DlgCancel" Width="260" Height="90" Title="确认取消" NoMinimize="yes">
+        <Control Id="Text" Type="Text" X="15" Y="15" Width="230" Height="30" Transparent="yes"
+                 Text="确定要取消安装吗？已经装上的部分会回滚。" />
+        <Control Id="Yes" Type="PushButton" X="130" Y="60" Width="56" Height="17" Default="yes" Text="是">
+          <Publish Event="Cancel" Value="1" Condition="1" />
+        </Control>
+        <Control Id="No" Type="PushButton" X="190" Y="60" Width="56" Height="17"
+                 Cancel="yes" Text="否">
+          <Publish Event="EndDialog" Value="Return" Condition="1" />
+        </Control>
+      </Dialog>
+
+      <!-- 维护：修复 / 卸载 -->
+      <Dialog Id="DlgMaint" Width="370" Height="270" Title="HKC 电脑安全中心 安装程序" NoMinimize="yes">
+        <Control Id="Title" Type="Text" X="15" Y="10" Width="340" Height="18"
+                 Text="{\HKCTitle}更改 HKC 电脑安全中心的安装" Transparent="yes" />
+        <Control Id="Step" Type="Text" X="15" Y="32" Width="340" Height="14" Transparent="yes"
+                 Text="{\HKCBig}HKC 已经装在这台电脑上了，你想做什么？" />
+        <Control Id="Line1" Type="Line" X="15" Y="50" Width="340" Height="0" />
+        <Control Id="RepairText" Type="Text" X="15" Y="60" Width="340" Height="30" Transparent="yes"
+                 Text="修复：把缺失或损坏的 HKC 文件重新装回来，白名单、隔离区等数据不受影响。" />
+        <Control Id="RemoveText" Type="Text" X="15" Y="96" Width="340" Height="30" Transparent="yes"
+                 Text="卸载：把 HKC 从这台电脑上删掉（安装目录下的 data 文件夹会保留）。" />
+        <Control Id="Repair" Type="PushButton" X="15" Y="140" Width="80" Height="20" Text="修复(&amp;P)">
+          <Publish Event="ReinstallMode" Value="pum" Condition="1" />
+          <Publish Event="Reinstall" Value="All" Condition="1" />
+          <Publish Event="EndDialog" Value="Return" Condition="1" />
+        </Control>
+        <Control Id="Remove" Type="PushButton" X="105" Y="140" Width="80" Height="20" Text="卸载(&amp;M)">
+          <Publish Event="Remove" Value="All" Condition="1" />
+          <Publish Event="EndDialog" Value="Return" Condition="1" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17"
+                 Cancel="yes" Text="关闭" />
+      </Dialog>
+
+      <!-- 完成 -->
+      <Dialog Id="DlgFinish" Width="370" Height="270" Title="HKC 电脑安全中心 安装程序" NoMinimize="yes">
+        <Control Id="Title" Type="Text" X="15" Y="20" Width="340" Height="24"
+                 Text="{\HKCTitle}装好了" Transparent="yes" />
+        <Control Id="Text" Type="Text" X="15" Y="60" Width="340" Height="120" Transparent="yes"
+                 Text="HKC 电脑安全中心已经安装到 [INSTALLDIR]。&#xD;&#xA;&#xD;&#xA;第一次运行请从开始菜单或桌面的「HKC 电脑安全中心」打开它，主页面显示「你的电脑很安全」就说明防护已经启动。" />
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="完成(&amp;F)">
+          <Publish Event="EndDialog" Value="Return" Condition="1" />
+        </Control>
+      </Dialog>
+
+      <!-- 中文的安装动作文字（「正在复制新文件」这类）与错误提示表 -->
+      <UIRef Id="WixUI_ErrorProgressText" />
+    </UI>
+
+    <InstallUISequence>
+      <CostInitialize />
+      <FileCost />
+      <CostFinalize />
+      <!-- 维护/安装对话框放在 CostFinalize 之后：修复、卸载按钮里的 Reinstall/Remove 等标准动作需要先用成本计算初始化选择管理器，否则报 2731 -->
+      <Show Dialog="DlgMaint" After="CostFinalize" Condition="Installed" />
+      <Show Dialog="DlgLicense" After="DlgMaint" Condition="NOT Installed" />
+      <Show Dialog="DlgProgress" Before="ExecuteAction" Condition="1" />
+      <Show Dialog="DlgFinish" After="ExecuteAction" Condition="1" />
+      <ExecuteAction />
+    </InstallUISequence>
+  </Package>
+</Wix>
